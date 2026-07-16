@@ -229,6 +229,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun getAllDownloadsFlow(): Flow<List<DownloadItem>> {
+        return repository.getAllDownloads()
+    }
+
     private fun isUrl(text: String): Boolean {
         return Patterns.WEB_URL.matcher(text.trim()).matches()
     }

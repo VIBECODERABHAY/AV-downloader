@@ -55,6 +55,9 @@ class DownloadRepository(context: Context) {
             request.addOption("--dump-json")
             request.addOption("--no-download")
             request.addOption("-f", "best")
+            
+            // Bypass YouTube 429 Too Many Requests and PO Token errors
+            request.addOption("--extractor-args", "youtube:player_client=android")
 
             val response = YoutubeDL.getInstance().execute(request)
             val output = response.out
@@ -93,7 +96,17 @@ class DownloadRepository(context: Context) {
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
             val request = YoutubeDLRequest(url)
-            request.addOption("-o", "${downloadDir.absolutePath}/%(title)s.%(ext)s")
+            
+            // Segregate storage folders
+            val mediaTypeFolder = if (isAudioOnly) "Music" else "Videos"
+            val targetDir = File(downloadDir, mediaTypeFolder).also { it.mkdirs() }
+            request.addOption("-o", "${targetDir.absolutePath}/%(title)s.%(ext)s")
+
+            // Accelerate with native concurrent fragment downloads
+            request.addOption("-N", "8")
+            
+            // Bypass YouTube 429 Too Many Requests and PO Token errors
+            request.addOption("--extractor-args", "youtube:player_client=android")
 
             if (isAudioOnly) {
                 request.addOption("-x")
@@ -109,7 +122,10 @@ class DownloadRepository(context: Context) {
 
             request.addOption("--no-mtime")
             request.addOption("--embed-thumbnail")
-            request.addOption("--merge-output-format", if (isAudioOnly) "mp3" else "mp4")
+            
+            if (!isAudioOnly) {
+                request.addOption("--merge-output-format", "mp4")
+            }
 
             val processId = "download_${System.currentTimeMillis()}"
 
@@ -126,11 +142,11 @@ class DownloadRepository(context: Context) {
             }
 
             // Find the downloaded file
-            val downloadedFile = downloadDir.listFiles()
+            val downloadedFile = targetDir.listFiles()
                 ?.sortedByDescending { it.lastModified() }
                 ?.firstOrNull()
 
-            val filePath = downloadedFile?.absolutePath ?: downloadDir.absolutePath
+            val filePath = downloadedFile?.absolutePath ?: targetDir.absolutePath
 
             Result.success(filePath)
         } catch (e: Exception) {

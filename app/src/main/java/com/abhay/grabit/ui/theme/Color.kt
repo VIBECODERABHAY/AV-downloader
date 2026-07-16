@@ -2,41 +2,41 @@ package com.abhay.grabit.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary - Deep Purple
-val Purple80 = Color(0xFFCFBCFF)
-val Purple60 = Color(0xFFB39DDB)
-val Purple40 = Color(0xFF7C4DFF)
-val Purple30 = Color(0xFF6200EA)
-val Purple20 = Color(0xFF4A148C)
+// ==========================================
+// PURPLEIZED THEME COLORS (Vibrant GenZ)
+// ==========================================
+val PurpPrimary = Color(0xFF8B5CF6)      // Vibrant Purple
+val PurpPrimaryDark = Color(0xFF6D28D9)
+val PurpAccent = Color(0xFFD946EF)       // Fuchsia/Neon Pink
+val PurpBackground = Color(0xFF0F0B1E)   // Deep Dark Purple-Black
+val PurpSurface = Color(0xFF1E1B38)      // Elevated Dark Purple
+val PurpSurfaceVariant = Color(0xFF2E2A4A)
+val PurpText = Color(0xFFF3E8FF)
+val PurpTextSecondary = Color(0xFFA78BFA)
 
-// Secondary - Teal/Cyan
-val Teal80 = Color(0xFFA7FFEB)
-val Teal60 = Color(0xFF64FFDA)
-val Teal40 = Color(0xFF1DE9B6)
-val Teal20 = Color(0xFF00BFA5)
+// ==========================================
+// MINIMALISM THEME COLORS (Clean & Monochrome)
+// ==========================================
+val MinPrimary = Color(0xFF111111)       // Almost Black
+val MinPrimaryLight = Color(0xFF444444)
+val MinAccent = Color(0xFF3B82F6)        // Subtle Blue for actions
+val MinBackground = Color(0xFFFAFAFA)    // Off-white
+val MinSurface = Color(0xFFFFFFFF)       // Pure White
+val MinSurfaceVariant = Color(0xFFF0F0F0)
+val MinText = Color(0xFF000000)
+val MinTextSecondary = Color(0xFF666666)
 
-// Accent - Electric Blue
-val ElectricBlue = Color(0xFF2979FF)
-val ElectricBlueLight = Color(0xFF82B1FF)
-
-// Surface colors - Dark theme
-val SurfaceDark = Color(0xFF0F0F1A)
-val SurfaceDarkElevated = Color(0xFF1A1A2E)
-val SurfaceDarkCard = Color(0xFF16213E)
-val SurfaceDarkVariant = Color(0xFF1E1E32)
-
-// Surface colors - Light theme
-val SurfaceLight = Color(0xFFF8F7FF)
-val SurfaceLightElevated = Color(0xFFFFFFFF)
-val SurfaceLightCard = Color(0xFFF0EDFF)
-
-// Status colors
-val SuccessGreen = Color(0xFF00E676)
+// ==========================================
+// COMMON/OTHER COLORS
+// ==========================================
 val ErrorRed = Color(0xFFFF5252)
-val WarningOrange = Color(0xFFFFAB40)
-val InfoBlue = Color(0xFF40C4FF)
+val SuccessGreen = Color(0xFF00E676)
 
-// Gradient colors
-val GradientStart = Color(0xFF7C4DFF)
-val GradientMid = Color(0xFF448AFF)
-val GradientEnd = Color(0xFF18FFFF)
+// Legacy Colors used in components
+val Purple40 = Color(0xFF6650a4)
+val GradientStart = Color(0xFF8A2387)
+val GradientMid = Color(0xFFE94057)
+val GradientEnd = Color(0xFFF27121)
+val ElectricBlue = Color(0xFF00E5FF)
+val Teal40 = Color(0xFF00695C)
+val WarningOrange = Color(0xFFFF9100)

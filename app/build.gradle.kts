@@ -7,12 +7,12 @@ plugins {
 
 android {
     namespace = "com.abhay.grabit"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.abhay.grabit"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
 
@@ -84,6 +84,16 @@ dependencies {
 
     // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.9.0")
+
+    // Media3 (ExoPlayer)
+    val media3Version = "1.2.1"
+    implementation("androidx.media3:media3-exoplayer:$media3Version")
+    implementation("androidx.media3:media3-session:$media3Version")
+    implementation("androidx.media3:media3-ui:$media3Version")
+
+    // DataStore (Preferences)
+    implementation("androidx.datastore:datastore-preferences:1.0.0")
 
     // yt-dlp Android
     val youtubedlAndroid = "0.18.1"
