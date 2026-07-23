@@ -51,16 +51,32 @@ class DownloadRepository(context: Context) {
     // Fetch video info
     suspend fun fetchVideoInfo(url: String): Result<VideoInfo> = withContext(Dispatchers.IO) {
         try {
-            val request = YoutubeDLRequest(url)
-            request.addOption("--dump-json")
-            request.addOption("--no-download")
-            request.addOption("-f", "best")
-            
-            // Bypass YouTube 429 Too Many Requests and PO Token errors
-            request.addOption("--extractor-args", "youtube:player_client=android")
+            var output = ""
+            var attempt = 0
+            while (attempt < 2) {
+                try {
+                    com.abhay.grabit.GrabItApplication.instance.ensureYoutubeDlInitialized()
+                    val request = YoutubeDLRequest(url)
+                    request.addOption("--dump-json")
+                    request.addOption("--no-download")
+                    request.addOption("-f", "best")
+                    
+                    // Bypass YouTube 429 Too Many Requests and PO Token errors
+                    request.addOption("--extractor-args", "youtube:player_client=android")
 
-            val response = YoutubeDL.getInstance().execute(request)
-            val output = response.out
+                    val response = YoutubeDL.getInstance().execute(request)
+                    output = response.out
+                    break // Success, exit retry loop
+                } catch (e: Exception) {
+                    if (attempt == 0 && (e.message?.contains("zipimport") == true || e.message?.contains("bad local file header") == true || e.message?.contains("AsiExtraField") == true)) {
+                        Log.w(TAG, "Detected yt-dlp corruption, attempting hard reset...", e)
+                        com.abhay.grabit.GrabItApplication.instance.forceResetYoutubeDl()
+                        attempt++
+                    } else {
+                        throw e
+                    }
+                }
+            }
 
             // Parse basic info from yt-dlp JSON output
             val title = extractJsonField(output, "title") ?: "Unknown"
@@ -95,60 +111,70 @@ class DownloadRepository(context: Context) {
         onProgress: (Float, String, String) -> Unit
     ): Result<String> = withContext(Dispatchers.IO) {
         try {
-            val request = YoutubeDLRequest(url)
+            var attempt = 0
+            var finalPath: String? = null
             
             // Segregate storage folders
             val mediaTypeFolder = if (isAudioOnly) "Music" else "Videos"
             val targetDir = File(downloadDir, mediaTypeFolder).also { it.mkdirs() }
-            request.addOption("-o", "${targetDir.absolutePath}/%(title)s.%(ext)s")
-
-            // Accelerate with native concurrent fragment downloads
-            request.addOption("-N", "8")
             
-            // Bypass YouTube 429 Too Many Requests and PO Token errors
-            request.addOption("--extractor-args", "youtube:player_client=android")
+            while (attempt < 2) {
+                try {
+                    com.abhay.grabit.GrabItApplication.instance.ensureYoutubeDlInitialized()
+                    val request = YoutubeDLRequest(url)
+                    
+                    request.addOption("-o", "${targetDir.absolutePath}/%(title)s.%(ext)s")
+                    request.addOption("-N", "8")
+                    request.addOption("--extractor-args", "youtube:player_client=android")
 
-            if (isAudioOnly) {
-                request.addOption("-x")
-                request.addOption("--audio-format", "mp3")
-                request.addOption("--audio-quality", "0")
-            } else {
-                if (formatId != "best") {
-                    request.addOption("-f", "$formatId+bestaudio/best")
-                } else {
-                    request.addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
+                    if (isAudioOnly) {
+                        request.addOption("-x")
+                        request.addOption("--audio-format", "mp3")
+                        request.addOption("--audio-quality", "0")
+                    } else {
+                        if (formatId != "best") {
+                            request.addOption("-f", "$formatId+bestaudio/best")
+                        } else {
+                            request.addOption("-f", "bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best")
+                        }
+                    }
+
+                    request.addOption("--no-mtime")
+                    request.addOption("--embed-thumbnail")
+                    
+                    if (!isAudioOnly) {
+                        request.addOption("--merge-output-format", "mp4")
+                    }
+
+                    val processId = "download_${System.currentTimeMillis()}"
+
+                    YoutubeDL.getInstance().execute(
+                        request,
+                        processId
+                    ) { progress, etaInSeconds, line ->
+                        val speed = extractSpeed(line ?: "")
+                        val eta = if (etaInSeconds > 0) formatEta(etaInSeconds) else ""
+                        onProgress(progress, speed, eta)
+                    }
+
+                    // Find the downloaded file
+                    val downloadedFile = targetDir.listFiles()
+                        ?.sortedByDescending { it.lastModified() }
+                        ?.firstOrNull()
+
+                    finalPath = downloadedFile?.absolutePath ?: targetDir.absolutePath
+                    break // Success, exit retry loop
+                } catch (e: Exception) {
+                    if (attempt == 0 && (e.message?.contains("zipimport") == true || e.message?.contains("bad local file header") == true || e.message?.contains("AsiExtraField") == true)) {
+                        Log.w(TAG, "Detected yt-dlp corruption during download, attempting hard reset...", e)
+                        com.abhay.grabit.GrabItApplication.instance.forceResetYoutubeDl()
+                        attempt++
+                    } else {
+                        throw e
+                    }
                 }
             }
-
-            request.addOption("--no-mtime")
-            request.addOption("--embed-thumbnail")
-            
-            if (!isAudioOnly) {
-                request.addOption("--merge-output-format", "mp4")
-            }
-
-            val processId = "download_${System.currentTimeMillis()}"
-
-            YoutubeDL.getInstance().execute(
-                request,
-                processId
-            ) { progress, etaInSeconds, line ->
-                _currentProgress.value = progress
-                val speed = extractSpeed(line ?: "")
-                val eta = if (etaInSeconds > 0) formatEta(etaInSeconds) else ""
-                _currentSpeed.value = speed
-                _currentEta.value = eta
-                onProgress(progress, speed, eta)
-            }
-
-            // Find the downloaded file
-            val downloadedFile = targetDir.listFiles()
-                ?.sortedByDescending { it.lastModified() }
-                ?.firstOrNull()
-
-            val filePath = downloadedFile?.absolutePath ?: targetDir.absolutePath
-
-            Result.success(filePath)
+            Result.success(finalPath ?: targetDir.absolutePath)
         } catch (e: Exception) {
             Log.e(TAG, "Error downloading video", e)
             Result.failure(e)
